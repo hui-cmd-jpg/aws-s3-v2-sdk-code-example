@@ -1,0 +1,21 @@
+aws:
+  s3:
+    region: us-east-1
+    bucket-name: vm-backup-bucket
+    access-key: YOUR_ACCESS_KEY
+    secret-key: YOUR_SECRET_KEY
+    secret-key-encoded: false
+
+backup:
+  chunk-size: 8388608
+  max-retries: 3
+  thread-pool-size: 10
+
+dedup:
+  enabled: true
+  reference-count-file: dedup-references.json
+
+logging:
+  level:
+    root: INFO
+    com.example.s3backup: DEBUG
