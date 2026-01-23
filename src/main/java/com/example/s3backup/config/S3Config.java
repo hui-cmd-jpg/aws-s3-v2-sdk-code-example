@@ -3,26 +3,26 @@ package com.example.s3backup.config;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
- * Configuration class for AWS S3 connection parameters.
+ * Configuration class for Huawei Cloud OBS connection parameters.
  * 
- * <p>This class encapsulates all necessary parameters to establish a connection with AWS S3,
- * including region, bucket name, access credentials, and encoding options.</p>
+ * <p>This class encapsulates all necessary parameters to establish a connection with Huawei Cloud OBS,
+ * including endpoint, bucket name, access credentials, and encoding options.</p>
  */
 public class S3Config {
-    @JsonProperty("region")
-    /** AWS region where the S3 bucket is located (e.g., "us-east-1", "eu-west-2") */
-    private String region;
+    @JsonProperty("endpoint")
+    /** Huawei Cloud OBS endpoint URL (e.g., "https://obs.cn-north-1.myhuaweicloud.com") */
+    private String endpoint;
 
     @JsonProperty("bucket-name")
-    /** Name of the S3 bucket to use for backup and restore operations */
+    /** Name of the OBS bucket to use for backup and restore operations */
     private String bucketName;
 
     @JsonProperty("access-key")
-    /** AWS access key ID for authentication */
+    /** Huawei Cloud access key ID for authentication */
     private String accessKey;
 
     @JsonProperty("secret-key")
-    /** AWS secret access key for authentication (may be Base64 encoded if secretKeyEncoded is true) */
+    /** Huawei Cloud secret access key for authentication (may be Base64 encoded if secretKeyEncoded is true) */
     private String secretKey;
 
     @JsonProperty("secret-key-encoded")
@@ -37,21 +37,21 @@ public class S3Config {
     }
 
     /**
-     * Returns the AWS region.
+     * Returns the Huawei Cloud OBS endpoint.
      * 
-     * @return the AWS region string
+     * @return the OBS endpoint URL string
      */
-    public String getRegion() {
-        return region;
+    public String getEndpoint() {
+        return endpoint;
     }
 
     /**
-     * Sets the AWS region.
+     * Sets the Huawei Cloud OBS endpoint.
      * 
-     * @param region the AWS region string
+     * @param endpoint the OBS endpoint URL string
      */
-    public void setRegion(String region) {
-        this.region = region;
+    public void setEndpoint(String endpoint) {
+        this.endpoint = endpoint;
     }
 
     /**

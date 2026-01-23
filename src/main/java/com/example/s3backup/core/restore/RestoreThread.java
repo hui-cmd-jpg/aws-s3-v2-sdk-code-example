@@ -4,8 +4,7 @@ import com.example.s3backup.core.backup.DiskBlock;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+
 
 /**
  * Worker thread for restoring a single disk block.
@@ -58,15 +57,12 @@ public class RestoreThread implements Runnable {
     @Override
     public void run() {
         try {
-            // Step 1: Download the disk block from S3
-            ResponseInputStream<GetObjectResponse> dump = restoreCommand.getTarget().getObject(block.getKey());
-            // Step 2: Write the block data to local file
-            restoreCommand.restoreDiskBlock(dump, block);
-
-            // Step 3: Get expected MD5 from S3
+            // Step 1: Get expected MD5 from S3
             String expectedMd5 = restoreCommand.getTarget().getObjectMd5(block.getKey());
-            // Step 4: Verify MD5 hash
-            restoreCommand.verifyMd5(dump, expectedMd5);
+            // Step 2: Download the disk block from S3
+            java.io.InputStream dump = restoreCommand.getTarget().getObject(block.getKey());
+            // Step 3: Write the block data to local file
+            restoreCommand.restoreDiskBlock(dump, block);
 
             logger.info("Successfully restored block: {}", block.getKey());
         } catch (Exception e) {

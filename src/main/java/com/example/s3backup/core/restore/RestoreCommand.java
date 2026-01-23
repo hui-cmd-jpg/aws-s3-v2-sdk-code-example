@@ -8,8 +8,7 @@ import com.example.s3backup.util.Md5Util;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -92,7 +91,7 @@ public class RestoreCommand {
 
         // Step 5: Download and verify all disk blocks
         for (DiskBlock block : request.getDiskBlocks()) {
-            ResponseInputStream<GetObjectResponse> dump = target.getObject(block.getKey());
+            InputStream dump = target.getObject(block.getKey());
             String expectedMd5 = target.getObjectMd5(block.getKey());
 
             // 修复：使用 BufferedInputStream 包装以支持重复读取
@@ -100,13 +99,14 @@ public class RestoreCommand {
             bufferedStream.mark(Integer.MAX_VALUE); // 标记流，支持重置
 
             // 先验证MD5
-            verifyMd5(new ResponseInputStream<>(software.amazon.awssdk.services.s3.model.GetObjectResponse.builder().build(), bufferedStream), expectedMd5);
+            verifyMd5(bufferedStream, expectedMd5);
+            bufferedStream.reset(); // 重置流，用于后续写入
 
             // 重置流以供后续读取
             bufferedStream.reset();
 
             // 再写入文件
-            restoreDiskBlock(new ResponseInputStream<>(software.amazon.awssdk.services.s3.model.GetObjectResponse.builder().build(), bufferedStream), block);
+            restoreDiskBlock(bufferedStream, block);
         }
 
         logger.info("Restore completed successfully for generation: {}", request.getGenerationId());
@@ -160,7 +160,7 @@ public class RestoreCommand {
             return;
         }
         
-        ResponseInputStream<GetObjectResponse> nvram = target.getObject(nvramKey);
+        InputStream nvram = target.getObject(nvramKey);
         Path outputPath = Paths.get(outputDir, Paths.get(nvramKey).getFileName().toString());
         Files.createDirectories(outputPath.getParent());
         
@@ -187,7 +187,7 @@ public class RestoreCommand {
      * @param block the disk block with output path information
      * @throws Exception if reading or writing the disk block fails
      */
-    public void restoreDiskBlock(ResponseInputStream<GetObjectResponse> dump, DiskBlock block) throws Exception {
+    public void restoreDiskBlock(InputStream dump, DiskBlock block) throws Exception {
         Path outputPath = Paths.get(block.getOutputPath());
         Files.createDirectories(outputPath.getParent());
         
@@ -215,7 +215,7 @@ public class RestoreCommand {
      * @throws IOException if the MD5 verification fails
      * @throws Exception if calculating the MD5 fails
      */
-    public void verifyMd5(ResponseInputStream<GetObjectResponse> dump, String expectedMd5) throws Exception {
+    public void verifyMd5(InputStream dump, String expectedMd5) throws Exception {
         // 不使用 try-with-resources，避免关闭流
         String actualMd5 = Md5Util.calculateMd5(dump);
 

@@ -14,8 +14,7 @@ import com.example.s3backup.util.Md5Util;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+
 
 class RestoreCommandTest {
 
@@ -45,15 +44,11 @@ class RestoreCommandTest {
         String vmxContent = "config.version = \"8\"\nmemsize = 4096";
         when(mockTarget.getObjectAsString("generations/gen-001/config/test.vmx")).thenReturn(vmxContent);
 
-        GetObjectResponse response = GetObjectResponse.builder().build();
-
         String testData = "test data";
         String testDataMd5 = Md5Util.calculateMd5(testData);
 
         when(mockTarget.getObject("generations/gen-001/dumps/block-001"))
-            .thenAnswer(invocation -> {
-                return new ResponseInputStream<>(response, new ByteArrayInputStream(testData.getBytes()));
-            });
+            .thenReturn(new ByteArrayInputStream(testData.getBytes()));
 
         when(mockTarget.getObjectMd5("generations/gen-001/dumps/block-001"))
             .thenReturn(testDataMd5);
@@ -68,18 +63,15 @@ class RestoreCommandTest {
     @Test
     void testRestoreDiskBlock_WritesToDisk() throws Exception {
         java.nio.file.Path tempRestoreDir = java.nio.file.Files.createTempDirectory("restore");
-        software.amazon.awssdk.services.s3.model.GetObjectResponse response =
-            software.amazon.awssdk.services.s3.model.GetObjectResponse.builder().build();
         java.io.ByteArrayInputStream byteArrayInputStream = new java.io.ByteArrayInputStream("test data".getBytes());
-        software.amazon.awssdk.core.ResponseInputStream<software.amazon.awssdk.services.s3.model.GetObjectResponse> inputStream =
-            new software.amazon.awssdk.core.ResponseInputStream<>(response,byteArrayInputStream);
+        java.io.InputStream inputStream = byteArrayInputStream;
 
         java.nio.file.Path outputPath = tempRestoreDir.resolve("output.bin");
         DiskBlock block = new DiskBlock("test-key", outputPath.toString());
 
         java.lang.reflect.Method method = RestoreCommand.class.getDeclaredMethod(
             "restoreDiskBlock",
-            software.amazon.awssdk.core.ResponseInputStream.class,
+            java.io.InputStream.class,
             com.example.s3backup.core.backup.DiskBlock.class
         );
         method.setAccessible(true);
@@ -99,17 +91,14 @@ class RestoreCommandTest {
         String testData = "test data";
         String md5 = com.example.s3backup.util.Md5Util.calculateMd5(testData.getBytes());
 
-        software.amazon.awssdk.services.s3.model.GetObjectResponse response =
-            software.amazon.awssdk.services.s3.model.GetObjectResponse.builder().build();
         java.io.ByteArrayInputStream byteArrayInputStream = new java.io.ByteArrayInputStream(testData.getBytes());
-        software.amazon.awssdk.core.ResponseInputStream<software.amazon.awssdk.services.s3.model.GetObjectResponse> inputStream =
-            new software.amazon.awssdk.core.ResponseInputStream<>(response,byteArrayInputStream);
+        java.io.InputStream inputStream = byteArrayInputStream;
 
         when(mockTarget.getObjectMd5(anyString())).thenReturn(md5);
 
         java.lang.reflect.Method method = RestoreCommand.class.getDeclaredMethod(
             "verifyMd5",
-            software.amazon.awssdk.core.ResponseInputStream.class,
+            java.io.InputStream.class,
             String.class
         );
         method.setAccessible(true);
@@ -122,17 +111,14 @@ class RestoreCommandTest {
         String testData = "test data";
         String wrongMd5 = "wrong-md5";
 
-        GetObjectResponse response =
-            GetObjectResponse.builder().build();
         ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(testData.getBytes());
-        ResponseInputStream<GetObjectResponse> inputStream =
-            new ResponseInputStream<>(response,byteArrayInputStream);
+        InputStream inputStream = byteArrayInputStream;
 
         when(mockTarget.getObjectMd5(anyString())).thenReturn(wrongMd5);
 
         java.lang.reflect.Method method = RestoreCommand.class.getDeclaredMethod(
             "verifyMd5",
-            ResponseInputStream.class,
+            InputStream.class,
             String.class
         );
         method.setAccessible(true);

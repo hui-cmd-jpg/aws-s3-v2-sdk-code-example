@@ -1,6 +1,6 @@
-aws:
+obs:
   s3:
-    region: us-east-1
+    endpoint: https://obs.cn-north-1.myhuaweicloud.com
     bucket-name: vm-backup-bucket
     access-key: YOUR_ACCESS_KEY
     secret-key: YOUR_SECRET_KEY

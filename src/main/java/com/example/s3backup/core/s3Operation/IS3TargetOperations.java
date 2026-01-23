@@ -1,8 +1,5 @@
 package com.example.s3backup.core.s3Operation;
 
-import software.amazon.awssdk.core.ResponseInputStream;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
-
 import java.io.InputStream;
 
 /**
@@ -48,13 +45,13 @@ public interface IS3TargetOperations {
     void post(String key, String content, String contentType) throws Exception;
     
     /**
-     * Downloads an object from S3.
+     * Downloads an object from OBS.
      * 
-     * @param key the S3 object key
-     * @return the response input stream containing the object data
+     * @param key the OBS object key
+     * @return the input stream containing the object data
      * @throws Exception if the download fails
      */
-    ResponseInputStream<GetObjectResponse> getObject(String key) throws Exception;
+    InputStream getObject(String key) throws Exception;
     
     /**
      * Downloads an object from S3 and reads it as a string.
