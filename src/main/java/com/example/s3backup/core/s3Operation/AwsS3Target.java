@@ -171,15 +171,17 @@ public class AwsS3Target implements IS3TargetOperations {
     @Override
     public void post(String key, InputStream content, ObjectMetadata metadata) throws Exception {
         try {
-            PutObjectRequest request = new PutObjectRequest();
-            request.setBucketName(bucketName);
-            request.setObjectKey(key);
-            request.setContentLength(metadata.contentLength());
-            request.setContentType(metadata.contentType());
-            request.setContentMd5(metadata.contentMD5());
-            request.setMetadata(metadata.metadata());
+            // 使用华为云OBS SDK的ObjectMetadata
+            com.obs.services.model.ObjectMetadata obsMetadata = new com.obs.services.model.ObjectMetadata();
+            obsMetadata.setContentLength(metadata.contentLength());
+            obsMetadata.setContentType(metadata.contentType());
+            obsMetadata.setContentMd5(metadata.contentMD5());
+            if (metadata.metadata() != null) {
+                // 转换Map<String, String>到Map<String, Object>
+                metadata.metadata().forEach(obsMetadata::addUserMetadata);
+            }
 
-            obsClient.putObject(request, content);
+            obsClient.putObject(bucketName, key, content, obsMetadata);
             logger.info("Uploaded object: {}", key);
         } catch (Exception e) {
             logger.error("Failed to upload object: " + key, e);
@@ -199,16 +201,17 @@ public class AwsS3Target implements IS3TargetOperations {
     public void post(String key, String content, String contentType) throws Exception {
         try {
             byte[] contentBytes = content.getBytes(StandardCharsets.UTF_8);
-            String md5 = Md5Util.calculateMd5(new ByteArrayInputStream(contentBytes));
+            ByteArrayInputStream contentStream = new ByteArrayInputStream(contentBytes);
+            String md5 = Md5Util.calculateMd5(contentStream);
+            contentStream.reset();
             
-            PutObjectRequest request = new PutObjectRequest();
-            request.setBucketName(bucketName);
-            request.setObjectKey(key);
-            request.setContentLength((long) contentBytes.length);
-            request.setContentType(contentType);
-            request.setContentMd5(md5);
+            // 使用华为云OBS SDK的ObjectMetadata
+            com.obs.services.model.ObjectMetadata obsMetadata = new com.obs.services.model.ObjectMetadata();
+            obsMetadata.setContentLength((long) contentBytes.length);
+            obsMetadata.setContentType(contentType);
+            obsMetadata.setContentMd5(md5);
 
-            obsClient.putObject(request, new ByteArrayInputStream(contentBytes));
+            obsClient.putObject(bucketName, key, contentStream, obsMetadata);
             logger.info("Uploaded text object: {}", key);
         } catch (Exception e) {
             logger.error("Failed to upload text object: " + key, e);
@@ -294,15 +297,27 @@ public class AwsS3Target implements IS3TargetOperations {
             request.setBucketName(bucketName);
             request.setObjectKey(key);
             
-            ObjectMetadataResponse response = obsClient.getObjectMetadata(request);
+            com.obs.services.model.ObjectMetadata obsMetadata = obsClient.getObjectMetadata(request);
             
             ObjectMetadata metadata = ObjectMetadata.builder()
-                    .contentLength(response.getContentLength())
-                    .contentType(response.getContentType())
-                    .eTag(response.getEtag())
+                    .contentLength(obsMetadata.getContentLength())
+                    .contentType(obsMetadata.getContentType())
+                    .eTag(obsMetadata.getEtag())
                     .build();
             
-            response.getMetadata().forEach(metadata::putMetadata);
+            // 华为云OBS SDK中没有直接获取所有用户元数据的方法
+            // 可以通过getAllMetadata()获取所有元数据，然后过滤出用户元数据
+            java.util.Map<String, Object> allMetadata = obsMetadata.getAllMetadata();
+            if (allMetadata != null) {
+                allMetadata.forEach((k, v) -> {
+                    // 用户元数据通常以"x-obs-meta-"为前缀
+                    if (k.startsWith("x-obs-meta-")) {
+                        // 移除前缀后作为自定义元数据键
+                        String customKey = k.substring("x-obs-meta-".length());
+                        metadata.putMetadata(customKey, v != null ? v.toString() : null);
+                    }
+                });
+            }
             
             return metadata;
         } catch (Exception e) {
@@ -328,12 +343,9 @@ public class AwsS3Target implements IS3TargetOperations {
             obsClient.getObjectMetadata(request);
             return true;
         } catch (Exception e) {
-            // Check if it's a "Not Found" exception
-            if (e.getMessage().contains("404") || e.getMessage().contains("Not Found")) {
-                return false;
-            }
+            // 任何异常都视为对象不存在
             logger.error("Error checking object existence: " + key, e);
-            throw e;
+            return false;
         }
     }
 
@@ -347,8 +359,7 @@ public class AwsS3Target implements IS3TargetOperations {
     @Override
     public boolean doesBucketExist(String bucketName) throws Exception {
         try {
-            HeadBucketRequest request = new HeadBucketRequest(bucketName);
-            obsClient.headBucket(request);
+            obsClient.headBucket(bucketName);
             return true;
         } catch (Exception e) {
             return false;

@@ -12,6 +12,7 @@ import com.example.s3backup.core.backup.DiskBlock;
 import com.example.s3backup.util.Md5Util;
 
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.file.Files;
 
 
